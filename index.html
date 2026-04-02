@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>珠宝管理</title>
+<style>
+*{box-sizing:border-box;font-family: -apple-system, BlinkMacSystemFont, sans-serif;}
+body{margin:0;background:#f5f5f7;padding-bottom: 70px;}
+
+.login{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px;z-index:9999;}
+.login h2{font-size:24px;margin-bottom:24px;}
+.login input{width:80%;padding:14px 16px;font-size:18px;border:1px solid #ddd;border-radius:12px;text-align:center;margin-bottom:16px;}
+.login button{padding:14px 32px;background:#000;color:#fff;border:none;border-radius:12px;font-size:18px;}
+
+.nav{position:fixed;top:0;left:0;right:0;background:#fff;display:flex;gap:8px;padding:12px 10px;overflow-x:auto;white-space:nowrap;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,0.1);}
+.nav button{padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:#f8f8f8;font-size:14px;}
+.nav button.active{background:#000;color:white;border-color:#000;}
+
+.grid{padding:80px 12px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+.card img{width:100%;height:200px;object-fit:cover;background:#eee;}
+.card .info{padding:10px;}
+.card .price{font-size:17px;font-weight:bold;color:#c40;}
+.card .name{font-size:14px;color:#333;margin-top:4px;}
+.card .type{font-size:12px;color:#888;margin-top:2px;}
+
+.addBtn{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;background:#000;color:white;font-size:30px;border:none;box-shadow:0 2px 10px rgba(0,0,0,0.2);z-index:90;}
+
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal .box{background:white;width:100%;max-width:400px;border-radius:16px;padding:20px;max-height:90vh;overflow-y:auto;}
+.modal h3{margin-top:0;}
+.row{margin-bottom:12px;}
+.row label{display:block;font-size:14px;color:#555;margin-bottom:4px;}
+.row input, .row select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:16px;}
+.btns{display:flex;gap:10px;margin-top:20px;}
+.btns button{flex:1;padding:12px;border-radius:8px;border:none;font-size:16px;}
+.btn-cancel{background:#eee;}
+.btn-save{background:#000;color:white;}
+
+.visitor{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:white;padding:8px 16px;border-radius:20px;font-size:14px;display:none;z-index:80;}
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <h2>输入密码</h2>
+  <input type="password" id="pwd" placeholder="密码：457173">
+  <button onclick="doLogin()">进入</button>
+</div>
+
+<div class="nav" id="nav" style="display:none;">
+  <button class="active" onclick="showCat('all')">全部</button>
+  <button onclick="showCat('Brooch')">Brooch</button>
+  <button onclick="showCat('Pendant')">Pendant</button>
+  <button onclick="showCat('Ring')">Ring</button>
+  <button onclick="showCat('Necklace')">Necklace</button>
+  <button onclick="showCat('Object d\'art')">Object d'art</button>
+  <button onclick="showCat('Lorgnette')">Lorgnette</button>
+</div>
+
+<div class="grid" id="grid" style="display:none;"></div>
+
+<button class="addBtn" id="addBtn" style="display:none;" onclick="openForm()">+</button>
+<div class="visitor" id="visitorTip">访客模式 - 仅查看</div>
+
+<div class="modal" id="formModal">
+  <div class="box">
+    <h3>新增珠宝</h3>
+    <input type="hidden" id="editIdx">
+    <div class="row">
+      <label>分类</label>
+      <select id="type">
+        <option>Brooch</option>
+        <option>Pendant</option>
+        <option>Ring</option>
+        <option>Necklace</option>
+        <option>Object d'art</option>
+        <option>Lorgnette</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>图片网址</label>
+      <input type="text" id="img" placeholder="粘贴图片链接">
+    </div>
+    <div class="row">
+      <label>名称</label>
+      <input type="text" id="name">
+    </div>
+    <div class="row">
+      <label>年代</label>
+      <input type="text" id="era">
+    </div>
+    <div class="row">
+      <label>材质</label>
+      <input type="text" id="material">
+    </div>
+    <div class="row">
+      <label>品牌/作者</label>
+      <input type="text" id="brand">
+    </div>
+    <div class="row">
+      <label>产地</label>
+      <input type="text" id="origin">
+    </div>
+    <div class="row">
+      <label>编号</label>
+      <input type="text" id="sn">
+    </div>
+    <div class="row">
+      <label>价格</label>
+      <input type="text" id="price">
+    </div>
+    <div class="btns">
+      <button class="btn-cancel" onclick="closeForm()">取消</button>
+      <button class="btn-save" onclick="saveItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="detailModal">
+  <div class="box">
+    <h3>商品详情</h3>
+    <img id="detailImg" style="width:100%;border-radius:10px;margin-bottom:16px;">
+    <div id="detailInfo"></div>
+    <div style="margin-top:20px;">
+      <button style="width:100%;padding:12px;background:#000;color:white;border:none;border-radius:8px;" onclick="closeDetail()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PASSWORD = "457173";
+let isVisitor = false;
+let currentCat = "all";
+
+function $(id) { return document.getElementById(id); }
+function loadData() { return JSON.parse(localStorage.getItem("jewelry") || "[]"); }
+function saveData(arr) { localStorage.setItem("jewelry", JSON.stringify(arr)); }
+
+function doLogin() {
+  let v = $("pwd").value.trim();
+  if (v === PASSWORD) {
+    isVisitor = false;
+    $("login").style.display = "none";
+    $("nav").style.display = "flex";
+    $("grid").style.display = "grid";
+    $("addBtn").style.display = "block";
+    render();
+  } else {
+    isVisitor = true;
+    $("login").style.display = "none";
+    $("nav").style.display = "flex";
+    $("grid").style.display = "grid";
+    $("visitorTip").style.display = "block";
+    render();
+  }
+}
+
+function showCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  event.target.classList.add("active");
+  render();
+}
+
+function render() {
+  let data = loadData();
+  if (currentCat !== "all") {
+    data = data.filter(item => item.type === currentCat);
+  }
+  let html = data.map((item, i) => `
+    <div class="card" onclick="openDetail(${i})">
+      <img src="${item.img || ''}">
+      <div class="info">
+        <div class="price">${item.price || ''}</div>
+        <div class="name">${item.name || ''}</div>
+        <div class="type">${item.type || ''}</div>
+      </div>
+    </div>
+  `).join("");
+  $("grid").innerHTML = html;
+}
+
+function openForm() {
+  if (isVisitor) { alert("访客无法新增"); return; }
+  $("editIdx").value = "";
+  $("type").value = "Brooch";
+  $("img").value = "";
+  $("name").value = "";
+  $("era").value = "";
+  $("material").value = "";
+  $("brand").value = "";
+  $("origin").value = "";
+  $("sn").value = "";
+  $("price").value = "";
+  $("formModal").style.display = "flex";
+}
+
+function closeForm() {
+  $("formModal").style.display = "none";
+}
+
+function saveItem() {
+  if (isVisitor) return;
+  let idx = $("editIdx").value;
+  let item = {
+    type: $("type").value,
+    img: $("img").value.trim(),
+    name: $("name").value.trim(),
+    era: $("era").value.trim(),
+    material: $("material").value.trim(),
+    brand: $("brand").value.trim(),
+    origin: $("origin").value.trim(),
+    sn: $("sn").value.trim(),
+    price: $("price").value.trim()
+  };
+  let data = loadData();
+  if (idx) {
+    data[idx] = item;
+  } else {
+    data.push(item);
+  }
+  saveData(data);
+  closeForm();
+  render();
+}
+
+function openDetail(i) {
+  let item = loadData()[i];
+  if (!item) return;
+  $("detailImg").src = item.img || "";
+  $("detailInfo").innerHTML = `
+    <div><b>分类：</b>${item.type || ''}</div>
+    <div><b>名称：</b>${item.name || ''}</div>
+    <div><b>年代：</b>${item.era || ''}</div>
+    <div><b>材质：</b>${item.material || ''}</div>
+    <div><b>品牌：</b>${item.brand || ''}</div>
+    <div><b>产地：</b>${item.origin || ''}</div>
+    <div><b>编号：</b>${item.sn || ''}</div>
+    <div><b>价格：</b>${item.price || ''}</div>
+  `;
+  $("detailModal").style.display = "flex";
+}
+
+function closeDetail() {
+  $("detailModal").style.display = "none";
+}
+</script>
+</body>
+</html>
